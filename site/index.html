@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assembly review: rules and CAD upload</title>
+<style>
+:root{--bg:#f6f6f4;--panel:#fff;--ink:#1f2328;--mute:#6b7280;--line:#e3e3df;--acc:#2f6fed;--red:#d9363e;--redbg:#fdecee;--cv:#eceae5;--grey:#8b93a0}
+@media (prefers-color-scheme:dark){:root{--bg:#15171a;--panel:#1d2024;--ink:#e6e8eb;--mute:#9aa1ab;--line:#2f343a;--acc:#6b9bff;--red:#ff6b72;--redbg:#3a2022;--cv:#23262a;--grey:#7b838f}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-direction:column}
+header{padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header h1{font-size:15px;margin:0;font-weight:600}
+header .sum{color:var(--mute)}
+.up{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap}
+main{flex:1;min-height:0;display:grid;grid-template-columns:290px 1fr 350px}
+@media(max-width:1000px){main{grid-template-columns:1fr;grid-auto-rows:auto}#view{height:60vh}}
+aside{background:var(--panel);overflow:auto;padding:12px}
+#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line)}
+h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 8px;font-weight:600}
+#view{position:relative;background:var(--cv);min-height:360px}
+#view canvas{display:block;width:100%;height:100%}
+.bar,.legend{position:absolute;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px}
+.bar{left:10px;bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.legend{right:10px;top:10px;font-size:12px;color:var(--mute)}
+.bar label{display:flex;gap:6px;align-items:center}
+button,.btn,select,input{font:inherit;color:var(--ink)}
+button,.btn{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 9px;cursor:pointer;display:inline-block}
+button:hover,.btn:hover{border-color:var(--acc)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+select,input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+input[type=number]{width:70px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+ul.tree,ul.tree ul{list-style:none;margin:0;padding-left:14px}ul.tree{padding-left:0}
+.row{display:flex;align-items:center;gap:5px;padding:3px 4px;border-radius:5px}
+.row:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.row.cur{background:color-mix(in srgb,var(--acc) 16%,transparent);outline:1px solid var(--acc)}
+.row .caret{width:14px;cursor:pointer;color:var(--mute);user-select:none;text-align:center}
+.row .nm{flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.grp .nm{font-weight:600}
+.badge{background:var(--red);color:#fff;border-radius:99px;font-size:11px;min-width:18px;text-align:center;padding:0 5px;font-weight:600}
+.badge.n{background:transparent;color:var(--grey);border:1px solid var(--grey);font-weight:500}
+.crumb{font-size:12.5px;color:var(--mute);margin-bottom:4px}
+.scope{font-size:15px;font-weight:600;margin-bottom:2px}
+.what{color:var(--mute);font-size:12.5px;margin-bottom:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chip{border:1px solid var(--line);border-radius:99px;padding:2px 10px;cursor:pointer;font-size:12.5px;background:var(--panel);user-select:none}
+.chip.on{border-color:var(--red);color:var(--red);background:var(--redbg)}
+.chip.zero{opacity:.5}
+.nest{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mute);margin-bottom:10px}
+.issue{border:1px solid var(--line);border-left:4px solid var(--red);border-radius:6px;padding:8px 10px;margin-bottom:8px;cursor:pointer;background:var(--panel)}
+.issue:hover{border-color:var(--red)}.issue.sel{background:var(--redbg);border-color:var(--red)}
+.issue .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--red);font-weight:700}
+.issue .t{font-weight:600;margin:1px 0}.issue .s{color:var(--mute);font-size:12px}
+.empty{color:var(--mute);padding:10px 2px}.ok{color:#2e8b57}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:12px}
+th{text-align:left;color:var(--mute);font-weight:500;padding:2px 4px;border-bottom:1px solid var(--line);font-size:11.5px}
+td{padding:4px;border-bottom:1px solid var(--line)}
+tr.g{cursor:pointer}tr.g:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+td.num{text-align:right;font-variant-numeric:tabular-nums}td.hot{color:var(--red);font-weight:700}
+#prog{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--cv) 80%,transparent);z-index:5}
+.pbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;min-width:280px;max-width:80%}
+.pbar{height:6px;background:var(--bg);border-radius:99px;margin:8px 0;overflow:hidden}#pfill{height:100%;width:0;background:var(--acc);transition:width .2s}
+.pnote{color:var(--mute);font-size:12px}
+.dropmsg{position:absolute;top:10px;left:10px;font-size:12px;color:var(--mute);background:color-mix(in srgb,var(--panel) 85%,transparent);border:1px dashed var(--line);border-radius:8px;padding:4px 10px}
+#view.over{outline:2px dashed var(--acc);outline-offset:-6px}
+.errbox{color:var(--red);padding:8px 2px}
+.rule{border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-bottom:6px;font-size:12.5px}
+.rule.off{opacity:.5}
+.rule .rt{display:flex;gap:6px;align-items:center}
+.rule .rt .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rule .rs{color:var(--mute);font-size:12px;margin:2px 0 4px}
+.rule .rl{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:12px}
+.rule .x{border:none;background:transparent;color:var(--mute);padding:0 4px;font-size:15px}
+.add{border:1px dashed var(--line);border-radius:6px;padding:8px;margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.add label{display:flex;flex-direction:column;font-size:11.5px;color:var(--mute);gap:2px}
+.add .full{grid-column:1/-1}.add select,.add input{width:100%}
+.hint{color:var(--mute);font-size:12px}
+details.help{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:12px;background:var(--panel);font-size:12.5px}
+details.help summary{cursor:pointer;font-weight:600}details.help ol{padding-left:18px;margin:8px 0}details.help li{margin-bottom:4px}
+.issue.waived{border-left-color:var(--grey);opacity:.6}.issue.waived .k{color:var(--mute)}
+.issue.fix{border-left-color:#d98a1f}.issue.fix .k{color:#d98a1f}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.tag.new{background:#d9363e;color:#fff}.tag.fixed{background:#d98a1f;color:#fff}.tag.st{background:var(--bg);border:1px solid var(--line);color:var(--mute)}
+.acts{display:flex;gap:5px;align-items:center;margin-top:6px;flex-wrap:wrap}.acts button{font-size:11.5px;padding:1px 7px}
+.acts input{flex:1;min-width:90px;font-size:12px;padding:2px 6px}
+.cmpbox{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12.5px;background:var(--panel)}
+.cmpbox ul{margin:4px 0 0;padding-left:18px;color:var(--mute);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Assembly review</h1>
+  <span class="sum" id="sum"></span>
+  <span class="up">
+    <label class="btn primary" for="cad">Open CAD file<input id="cad" type="file" accept=".step,.stp,.iges,.igs,.brep" hidden></label>
+    <select id="q" title="Mesh accuracy: finer is slower"><option value="0.2">Fast (0.2 mm)</option><option value="0.05" selected>Normal (0.05 mm)</option><option value="0.02">Fine (0.02 mm)</option></select>
+    <select id="srch" title="How far apart two parts can be and still be compared"><option value="25" selected>Compare parts within 1 in</option><option value="50">Compare parts within 2 in</option><option value="100">Compare parts within 4 in</option></select>
+    <button id="sample">Load sample</button>
+    <label class="btn" for="cmp" title="Load an older revision of the same assembly and see what changed">Compare revision<input id="cmp" type="file" accept=".step,.stp" hidden></label>
+    <button id="expCsv" title="Download all issues as a spreadsheet file">Export CSV</button>
+    <button id="expHtml" title="Download a report to print or send">Export report</button>
+    <select id="unit" title="Units for limits and results"><option value="mm" selected>mm</option><option value="in">inches</option></select>
+  </span>
+</header>
+<main>
+  <aside id="left">
+    <details class="help"><summary>How to use</summary>
+      <ol>
+        <li>Click <b>Open CAD file</b> (or drop a file on the 3D view) and choose a STEP file exported from Creo or SolidWorks.</li>
+        <li>The assembly is split into its groups. Click a group on the left to see the issues where its parts meet. Click the top item to see the joints between groups.</li>
+        <li>Click an issue to fly to it in 3D. Use <b>Waive</b> or <b>Needs fix</b> to record a decision.</li>
+        <li>Change the limits under <b>Rules</b>, or add your own (for example, gap more than 0.5 in).</li>
+        <li><b>Compare revision</b> shows what is new or resolved against an older file. <b>Export</b> gives a CSV or a report.</li>
+      </ol>
+      <div class="hint">Your file stays on your computer; nothing is uploaded. Accuracy is set by the mesh setting (0.05 mm by default). Gaps close to that value are not reliable: check critical fits in CAD. Only round holes and shafts are checked for misalignment.</div>
+    </details>
+    <h2>Groups found</h2><ul class="tree" id="tree"></ul>
+    <div class="what" style="margin-top:8px">Red number: issues at this group's own level. Grey number: issues in groups nested inside it.</div>
+    <h2 style="margin-top:16px">Rules</h2>
+    <div id="rules"></div>
+    <div class="add">
+      <label class="full">Rule type<select id="rType">
+        <option value="large">Gap too large (maximum gap)</option>
+        <option value="tight">Tight fit (minimum gap)</option>
+        <option value="interference">Interference (allowed penetration)</option>
+        <option value="misalign">Misalignment (allowed axis offset)</option></select></label>
+      <label>Between<input id="rA" type="text" list="pl" placeholder="part, group or Any"></label>
+      <label>and<input id="rB" type="text" list="pl" placeholder="part, group or Any"></label>
+      <label>Limit (<span id="rU">mm</span>)<input id="rL" type="number" step="any" min="0" value="12.7"></label>
+      <label>Name (optional)<input id="rN" type="text" placeholder="e.g. Flange to cover"></label>
+      <div class="full"><button id="addRule" class="btn primary">Add rule</button> <button id="resetRules">Reset rules</button> <button id="saveRules" title="Download the rules as a file to share">Save rules</button> <label class="btn" for="loadRules" title="Load a rules file">Load rules<input id="loadRules" type="file" accept=".json" hidden></label></div>
+      <div class="full hint" id="rErr"></div>
+      <div class="full hint">Part names can end with * (Bolt*). A group name covers every part in it. Gap rules compare parts within the search distance chosen at the top.</div>
+    </div>
+    <datalist id="pl"></datalist>
+  </aside>
+  <div id="view">
+    <div id="prog" style="display:none"><div class="pbox"><div id="pmsg">Starting</div><div class="pbar"><div id="pfill"></div></div><div class="pnote">Runs in your browser. The file isn't uploaded anywhere.</div></div></div>
+    <div id="drop" class="dropmsg">Drop a STEP file here, or use Open CAD file</div>
+    <div class="legend"><span class="sw" style="background:var(--red)"></span>part in an issue &nbsp; <span class="sw" style="background:#9aa4b2"></span>no issue &nbsp; <span class="sw" style="background:#9aa4b2;opacity:.25"></span>outside this group</div>
+    <div class="bar">
+      <label>Opacity <input id="op" type="range" min="10" max="100" value="55"></label>
+      <label><input id="onlyHot" type="checkbox"> Issue parts only</label>
+      <button id="reset">Reset view</button>
+    </div>
+  </div>
+  <aside id="right">
+    <div class="crumb" id="crumb"></div><div class="scope" id="scope"></div><div class="what" id="what"></div>
+    <div class="chips" id="chips"></div>
+    <div id="cmpbox"></div>
+    <label class="nest"><input type="checkbox" id="nested"> Include groups nested inside</label>
+    <label class="nest"><input type="checkbox" id="showW"> Show waived issues</label>
+    <div id="issues"></div>
+    <h2 style="margin-top:14px">All groups at a glance</h2>
+    <table><thead><tr><th>Group</th><th>Parts</th><th title="Issues at the group's own level">Issues</th></tr></thead><tbody id="glance"></tbody></table>
+  </aside>
+</main>
+
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CAT={interference:'Interference',misalignment:'Misalignment',tight:'Tight fit',large:'Gap too large'};
+const TYPES={interference:{cat:'interference',label:'Interference',what:'allowed penetration'},misalign:{cat:'misalignment',label:'Misalignment',what:'allowed axis offset'},
+             tight:{cat:'tight',label:'Tight fit',what:'minimum gap'},large:{cat:'large',label:'Gap too large',what:'maximum gap'}};
+const PAL=['#8ea3b8','#c9a86a','#8fb59a','#b79ac2','#c58f86'];
+const IN=25.4;
+let unit='mm';
+const DEFAULT_RULES=()=>[
+  {id:'C1',name:'Seal to Cover maximum gap (example)',type:'large',a:'Seal',b:'Cover',limit:12.7,on:true},
+  {id:'D1',name:'Interference',type:'interference',a:'Any',b:'Any',limit:0.01,on:true},
+  {id:'D2',name:'Tight fit',type:'tight',a:'Any',b:'Any',limit:0.10,on:true},
+  {id:'D3',name:'Misalignment',type:'misalign',a:'Any',b:'Any',limit:0.15,on:true}];
+let rules=DEFAULT_RULES(), nextRule=10;
+try{const s=localStorage.getItem('asm-rules-v2'); if(s){const r=JSON.parse(s); if(Array.isArray(r)&&r.length) rules=r;}}catch(e){}
+const saveRules=()=>{try{localStorage.setItem('asm-rules-v2',JSON.stringify(rules));}catch(e){}};
+const conv=mm=>unit==='in'?mm/IN:mm;
+const fmt=mm=>{const v=conv(mm); const a=Math.abs(v); const dec=unit==='in'?(a<0.1?4:3):(a<1?3:2); return v.toFixed(dec)+' '+(unit==='in'?'in':'mm');};
+const inputVal=mm=>+conv(mm).toFixed(4);
+const toMm=v=>unit==='in'?v*IN:v;
+
+let D, GROUP_COL, issues=[], sel=-1, catOn, hidden=new Set(), collapsed=new Set(), focusPart=-1, node='', nodes={};
+let renderer,scene,camera,controls,meshes=[],lines=[],markers=[],center=new THREE.Vector3(),size=200;
+
+/* ---------- loading ---------- */
+$('#cad').addEventListener('change',e=>{const f=e.target.files[0]; if(f) openFile(f); e.target.value='';});
+$('#sample').addEventListener('click',()=>fetch('sample.step.txt').then(r=>r.arrayBuffer()).then(b=>analyze(b,'sample actuator.step')).catch(e=>showErr(e.message)));
+const vw=$('#view');
+vw.addEventListener('dragover',e=>{e.preventDefault();vw.classList.add('over');});
+vw.addEventListener('dragleave',()=>vw.classList.remove('over'));
+vw.addEventListener('drop',e=>{e.preventDefault();vw.classList.remove('over');const f=e.dataTransfer.files[0]; if(f) openFile(f);});
+function openFile(f){ f.arrayBuffer().then(b=>analyze(b,f.name)).catch(e=>showErr(e.message)); }
+function showErr(m){hideProg(); $('#issues').innerHTML='<div class="errbox">'+esc(m)+'</div>';}
+function showProg(m,f){$('#prog').style.display='flex';$('#pmsg').textContent=m;$('#pfill').style.width=Math.round((f||0)*100)+'%';}
+function hideProg(){$('#prog').style.display='none';}
+function loadScript(src){return new Promise((res,rej)=>{const t=document.createElement('script');t.src=src;t.onload=res;t.onerror=()=>rej(new Error('Could not load '+src));document.head.appendChild(t);});}
+function runEngine(buf,name,defl,search,prog){
+  return new Promise((resolve,reject)=>{
+    const copy=buf.slice(0); let w,started=false;
+    const fallback=async()=>{
+      try{
+        await loadScript('occt-import-js.js'); await loadScript('engine.js');
+        const wasm=await (await fetch('occt-import-js.wasm')).arrayBuffer();
+        resolve(await Engine.run(copy,{fileName:name,deflection:defl,search,moduleOptions:{wasmBinary:wasm},progress:prog}));
+      }catch(e){reject(e);}
+    };
+    try{w=new Worker('worker.js');}catch(e){fallback();return;}
+    w.onmessage=e=>{const m=e.data;
+      if(m.type==='progress'){started=true;prog(m.msg,m.f);}
+      else if(m.type==='done'){resolve(m.data);w.terminate();}
+      else if(m.type==='error'){w.terminate(); started?reject(new Error(m.msg)):fallback();}};
+    w.onerror=()=>{w.terminate(); started?reject(new Error('The analysis stopped unexpectedly. Try a coarser accuracy setting.')):fallback();};
+    w.postMessage({buf,name,defl,search},[buf]);
+  });
+}
+function analyze(buf,name){
+  $('#drop').style.display='none'; showProg('Starting',0);
+  runEngine(buf,name,+$('#q').value,+$('#srch').value,(m,f)=>showProg(m,f)).then(d=>{hideProg(); d.file=name; init(d);}).catch(e=>showErr(e.message||String(e)));
+}
+window.addEventListener('load',()=>$('#sample').click());
+
+function init(d){
+  cmp=null; D=d; GROUP_COL={}; hidden=new Set(); collapsed=new Set(); sel=-1; focusPart=-1; catOn={interference:true,misalignment:true,tight:true,large:true};
+  $('#title').textContent='Assembly review: '+(d.file||d.name);
+  d.parts.forEach(p=>{const top=p.path[1]||p.path[0]; if(!(top in GROUP_COL)) GROUP_COL[top]=PAL[Object.keys(GROUP_COL).length%PAL.length]; p.group=top;});
+  nodes={}; const rootKey=d.parts[0].path[0];
+  d.parts.forEach(p=>{for(let k=1;k<=p.path.length;k++){const key=p.path.slice(0,k).join('/'); const n=nodes[key]||(nodes[key]={key,name:p.path[k-1],depth:k-1,parts:[],kids:new Set(),parent:k>1?p.path.slice(0,k-1).join('/'):null}); n.parts.push(p.id); if(k>1) nodes[p.path.slice(0,k-1).join('/')].kids.add(key);}});
+  node=rootKey; buildScene(); recompute();
+  $('#pl').innerHTML=['Any',...new Set(d.parts.flatMap(p=>[p.name,...p.path]))].map(n=>`<option value="${esc(n)}">`).join('');
+}
+
+/* ---------- 3D ---------- */
+function buildScene(){
+  const v=$('#view');
+  if(!renderer){
+    renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(window.devicePixelRatio||1); v.prepend(renderer.domElement);
+    scene=new THREE.Scene(); camera=new THREE.PerspectiveCamera(35,1,1,50000); camera.up.set(0,0,1);
+    controls=new THREE.OrbitControls(camera,renderer.domElement); controls.addEventListener('change',render);
+    scene.add(new THREE.HemisphereLight(0xffffff,0x778899,.85));
+    const dl=new THREE.DirectionalLight(0xffffff,.8); dl.position.set(200,-300,400); scene.add(dl);
+    new ResizeObserver(resize).observe(v);
+  }
+  [...meshes,...lines,...markers].forEach(o=>scene.remove(o)); meshes=[];lines=[];markers=[];
+  const box=new THREE.Box3();
+  D.parts.forEach(p=>{
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(p.mesh.p),3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(p.mesh.i),1));
+    if(p.mesh.n) g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(p.mesh.n),3)); else g.computeVertexNormals();
+    const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:GROUP_COL[p.group],transparent:true,opacity:.55,side:THREE.DoubleSide,roughness:.7,metalness:.1}));
+    scene.add(m); meshes.push(m); box.expandByObject(m);
+    const l=new THREE.LineSegments(D.stats&&D.stats.triangles>300000?new THREE.BufferGeometry():new THREE.EdgesGeometry(g,35),new THREE.LineBasicMaterial({color:0x000000,transparent:true,opacity:.25})); scene.add(l); lines.push(l);
+  });
+  box.getCenter(center); size=box.getSize(new THREE.Vector3()).length();
+  resize(); resetCam();
+}
+function resetCam(){
+  controls.target.copy(center); camera.position.set(center.x+size*.85,center.y-size*1.25,center.z+size*.8); camera.lookAt(center); controls.update(); render();
+}
+function resize(){const v=$('#view');const w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();render();}
+function render(){
+  const bg=getComputedStyle(document.documentElement).getPropertyValue('--cv').trim(); renderer.setClearColor(bg||'#eceae5');
+  renderer.render(scene,camera);
+}
+function flyTo(loc,dist){
+  const t=new THREE.Vector3(...loc), dir=camera.position.clone().sub(controls.target).normalize();
+  const t0=controls.target.clone(), p0=camera.position.clone(), p1=t.clone().add(dir.multiplyScalar(dist)), s=performance.now();
+  (function step(){const k=Math.min(1,(performance.now()-s)/450), e=k*k*(3-2*k);
+    controls.target.lerpVectors(t0,t,e); camera.position.lerpVectors(p0,p1,e); controls.update(); render(); if(k<1) requestAnimationFrame(step);})();
+}
+function flyToNode(key){
+  const b=new THREE.Box3(); nodes[key].parts.forEach(i=>b.expandByObject(meshes[i]));
+  const c=b.getCenter(new THREE.Vector3()), s=b.getSize(new THREE.Vector3()).length();
+  flyTo([c.x,c.y,c.z],Math.max(80,s*1.5));
+}
+function markerTex(){
+  const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d');
+  g.strokeStyle='#d9363e'; g.lineWidth=5; g.beginPath(); g.arc(32,32,24,0,7); g.stroke();
+  g.fillStyle='rgba(217,54,62,.25)'; g.beginPath(); g.arc(32,32,24,0,7); g.fill(); return new THREE.CanvasTexture(c);
+}
+const MT=()=>MT._||(MT._=markerTex());
+
+/* ---------- rules and issues ---------- */
+function lca(a,b){
+  const pa=D.parts[a].path, pb=D.parts[b].path; let k=0; while(k<pa.length&&k<pb.length&&pa[k]===pb[k]) k++;
+  return pa.slice(0,k).join('/');
+}
+function matches(pat,i){
+  const p=(pat||'').trim().toLowerCase(); if(!p||p==='any'||p==='*') return true;
+  const part=D.parts[i], names=[part.name,...part.path].map(x=>x.toLowerCase());
+  if(p.endsWith('*')) return names.some(n=>n.startsWith(p.slice(0,-1)));
+  return names.includes(p);
+}
+const pairApplies=(r,a,b)=>(matches(r.a,a)&&matches(r.b,b))||(matches(r.a,b)&&matches(r.b,a));
+function computeIssues(){
+  const out=[]; const seen=new Set(); const add=(it)=>{const k=it.cat+'|'+Math.min(...it.parts)+'|'+Math.max(...it.parts); if(seen.has(k)) return; seen.add(k); out.push(it);};
+  const measured=new Set(D.pairs.map(p=>Math.min(p.a,p.b)+'|'+Math.max(p.a,p.b)));
+  rules.filter(r=>r.on).forEach(r=>{
+    const T=TYPES[r.type];
+    if(r.type==='misalign'){
+      D.coax.forEach(c=>{ if(c.offset>r.limit&&pairApplies(r,c.a,c.b)) add({cat:T.cat,parts:[c.a,c.b],val:c.offset,loc:c.loc,lim:r.limit,rule:r.name,ra:c.ra,rb:c.rb}); });
+      return;
+    }
+    D.pairs.forEach(p=>{
+      if(!pairApplies(r,p.a,p.b)) return;
+      if(r.type==='interference'){ if(p.cross&&p.depth>r.limit) add({cat:T.cat,parts:[p.a,p.b],val:p.depth,loc:p.loc,lim:r.limit,rule:r.name}); }
+      else if(r.type==='tight'){ if(!p.cross&&p.gap>1e-3&&p.gap<r.limit) add({cat:T.cat,parts:[p.a,p.b],val:p.gap,loc:p.loc,lim:r.limit,rule:r.name}); }
+      else if(r.type==='large'){ if(!p.cross&&p.gap>r.limit) add({cat:T.cat,parts:[p.a,p.b],val:p.gap,loc:p.loc,lim:r.limit,rule:r.name}); }
+    });
+    if(r.type==='large'){ // a rule that names exactly one part on each side also catches parts that are farther apart than the search distance
+      const A=D.parts.filter(p=>matches(r.a,p.id)&&String(r.a).toLowerCase()!=='any'), B=D.parts.filter(p=>matches(r.b,p.id)&&String(r.b).toLowerCase()!=='any');
+      if(A.length===1&&B.length===1&&A[0]!==B[0]&&!measured.has(Math.min(A[0].id,B[0].id)+'|'+Math.max(A[0].id,B[0].id))){
+        const ca=A[0].bbox,cb=B[0].bbox, m=[0,1,2].map(k=>((ca[k]+ca[k+3])/2+(cb[k]+cb[k+3])/2)/2);
+        add({cat:T.cat,parts:[A[0].id,B[0].id],val:null,loc:m,lim:r.limit,rule:r.name,far:true});
+      }
+    }
+  });
+  out.forEach(it=>{it.at=lca(it.parts[0],it.parts[1]); it.key=ikey(it);});
+  const order={interference:0,misalignment:1,tight:2,large:3}; out.sort((x,y)=>order[x.cat]-order[y.cat]||(y.val||1e9)-(x.val||1e9));
+  return out;
+}
+/* ---------- review status (waive / needs fix), kept per assembly in this app ---------- */
+const pkey=i=>{const p=D.parts[i]; return p.path.join('/')+(p.path[p.path.length-1]===p.name?'':'#'+p.name);};
+const ikey=it=>it.cat+'|'+it.parts.map(pkey).sort().join('||');
+let store={}; try{store=JSON.parse(localStorage.getItem('asm-review-v1')||'{}')||{};}catch(e){}
+const saveStore=()=>{try{localStorage.setItem('asm-review-v1',JSON.stringify(store));}catch(e){}};
+const asmKey=()=>D.parts[0].path[0];
+const stOf=it=>((store[asmKey()]||{})[it.key])||null;
+const live=it=>!(it.st&&it.st.s==='waived');
+let cmp=null, resolved=[];
+function applyCompare(){
+  resolved=[]; issues.forEach(it=>it.rev=null); if(!cmp) return;
+  const save=D; let prev; try{ D=cmp.data; prev=computeIssues(); }finally{ D=save; }
+  const pk=new Set(prev.map(x=>x.key)), ck=new Set(issues.map(x=>x.key));
+  issues.forEach(it=>it.rev=pk.has(it.key)?'same':'new');
+  resolved=prev.filter(x=>!ck.has(x.key)).map(x=>({cat:x.cat,names:x.parts.map(i=>cmp.data.parts[i].name),val:x.val}));
+}
+function recompute(){
+  issues=computeIssues(); issues.forEach(it=>it.st=stOf(it)); applyCompare();
+  rebuildMarkers(); renderUI(); paint();
+}
+function rebuildMarkers(){
+  markers.forEach(m=>scene.remove(m)); markers=[];
+  issues.forEach(it=>{
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:MT(),depthTest:false,transparent:true,sizeAttenuation:false}));
+    s.position.set(...it.loc); s.scale.set(.05,.05,1); s.renderOrder=10; scene.add(s); markers.push(s); it._m=s;
+  });
+}
+const inScope=i=>{const it=issues[i]; return it.at===node || ($('#nested').checked && it.at.startsWith(node+'/'));};
+const showW=()=>$('#showW').checked;
+const vis=()=>issues.map((it,i)=>(inScope(i)&&catOn[it.cat]&&(live(it)||showW()))?i:-1).filter(i=>i>=0);
+function paint(){
+  const op=$('#op').value/100, only=$('#onlyHot').checked, V=vis(), hot=new Set();
+  V.forEach(i=>issues[i].parts.forEach(p=>hot.add(p)));
+  const scopeParts=new Set(nodes[node].parts), selParts=sel>=0?new Set(issues[sel].parts):null;
+  D.parts.forEach((p,i)=>{
+    const m=meshes[i].material, isHot=hot.has(i), isSel=selParts&&selParts.has(i), inN=scopeParts.has(i);
+    let color=GROUP_COL[p.group], o=op;
+    if(!inN) o=Math.min(op,.12);
+    if(isHot){color='#d9363e'; o=Math.max(o,.7);}
+    if(selParts){ if(isSel){color='#d9363e';o=.95;} else {color=GROUP_COL[p.group]; o=Math.min(o,.18);} }
+    if(focusPart===i){color='#2f6fed';o=.95;}
+    m.color.set(color); m.opacity=o; m.emissive.set(isSel||focusPart===i?0x330000:0x000000);
+    const show=!hidden.has(i)&&(!only||isHot||focusPart===i); meshes[i].visible=show; lines[i].visible=show; lines[i].material.opacity=(selParts&&!isSel)||!inN?.07:.25;
+  });
+  const Vs=new Set(V);
+  issues.forEach((it,i)=>{const on=Vs.has(i); it._m.visible=on; it._m.scale.setScalar(i===sel?.085:.05);});
+  render();
+}
+
+/* ---------- UI ---------- */
+function levelCounts(key){ const c={nested:0,total:0};
+  issues.forEach(it=>{ if(!live(it)) return; if(it.at===key){c.total++;} else if(it.at.startsWith(key+'/')) c.nested++; }); return c; }
+function renderUI(){
+  const n=nodes[node], isRoot=n.parent===null, hasKids=n.kids.size>0;
+  const trail=[]; let k=node; while(k){trail.unshift(nodes[k].name); k=nodes[k].parent;}
+  $('#crumb').textContent=trail.join(' › ');
+  $('#scope').textContent=isRoot?'Where the groups meet':hasKids?'Where its parts and sub-groups meet':'Inside this group';
+  $('#what').textContent=isRoot?`Checks at the joints between the ${n.kids.size||0} groups of ${n.name}.`:`${n.parts.length} parts in ${n.name}.`;
+  const lc=levelCounts(node), cnt={interference:0,misalignment:0,tight:0,large:0};
+  issues.forEach((it,i)=>{if(inScope(i)&&live(it)) cnt[it.cat]++;});
+  $('#chips').innerHTML=Object.keys(CAT).map(c=>`<span class="chip ${catOn[c]?'on':''} ${cnt[c]?'':'zero'}" data-c="${c}">${CAT[c]} ${cnt[c]}</span>`).join('');
+  const V=vis(), all=issues.filter(live).length, nW=issues.length-all;
+  $('#sum').innerHTML=(all?`<b style="color:var(--red)">${all} issue${all>1?'s':''}</b> in total${nW?` (+${nW} waived)`:''}`:`<span class="ok">No open issues at these limits</span>`)+` · ${D.parts.length} parts`+(D.stats?` · ${Math.round(D.stats.triangles/1000)}k triangles · mesh accuracy ${fmt(D.stats.deflection)}`:'');
+  $('#issues').innerHTML=V.length?V.map(issueCard).join(''):`<div class="empty">${lc.nested&&!$('#nested').checked?`Nothing at this level. ${lc.nested} issue${lc.nested>1?'s':''} in nested groups: tick the box above or select the group.`:'Nothing to flag here at the current limits.'}</div>`;
+  renderTree(); renderGlance(); renderRules(); renderCmp();
+}
+function issueCard(i){
+  const it=issues[i], a=D.parts[it.parts[0]], b=D.parts[it.parts[1]]; let m='';
+  if(it.cat==='interference') m=`Penetration <b>${fmt(it.val)}</b> (allowed ${fmt(it.lim)})`;
+  if(it.cat==='tight') m=`Gap <b>${fmt(it.val)}</b> (minimum ${fmt(it.lim)})`;
+  if(it.cat==='large') m=it.far?`Farther apart than the search distance (maximum gap ${fmt(it.lim)})`:`Gap <b>${fmt(it.val)}</b> (maximum ${fmt(it.lim)})`;
+  if(it.cat==='misalignment') m=`Axis offset <b>${fmt(it.val)}</b> (allowed ${fmt(it.lim)}) · Ø${fmt(it.ra*2)} vs Ø${fmt(it.rb*2)}`;
+  const ga=a.path.slice(1).join(' › ')||a.path[0], gb=b.path.slice(1).join(' › ')||b.path[0];
+  const st=it.st, stc=st?(st.s==='waived'?'waived':'fix'):'';
+  const tag=(it.rev==='new'?'<span class="tag new">NEW</span>':'')+(st?`<span class="tag st">${st.s==='waived'?'Waived':'Needs fix'}</span>`:'');
+  const acts=`<div class="acts">${st?`<button data-act="reopen" data-i="${i}">Reopen</button>`:`<button data-act="waive" data-i="${i}">Waive</button><button data-act="fix" data-i="${i}">Needs fix</button>`}${st?`<input type="text" data-note="${i}" placeholder="Note (why, who, ticket)" value="${esc(st.n||'')}">`:''}</div>`;
+  return `<div class="issue ${stc} ${i===sel?'sel':''}" data-i="${i}"><div class="k">${CAT[it.cat]}${tag}</div><div class="t">${esc(a.name)} ↔ ${esc(b.name)}</div><div>${m}</div><div class="s">${ga===gb?esc(ga):esc(ga)+' ↔ '+esc(gb)} · ${esc(it.rule)}</div>${acts}</div>`;
+}
+function renderTree(){
+  const rootKey=Object.keys(nodes).find(k=>nodes[k].parent===null);
+  const lc={}; Object.keys(nodes).forEach(k=>lc[k]=levelCounts(k));
+  function row(k){
+    const n=nodes[k], kids=[...n.kids], own=n.parts.filter(i=>D.parts[i].path.join('/')===k), col=collapsed.has(k), c=lc[k];
+    const ids=n.parts, off=ids.every(i=>hidden.has(i));
+    return `<li><div class="row grp ${k===node?'cur':''}"><span class="caret" data-col="${esc(k)}">${kids.length||own.length?(col?'▸':'▾'):''}</span>
+      <input type="checkbox" data-g="${ids.join(',')}" ${off?'':'checked'}><span class="nm" data-n="${esc(k)}">${esc(n.name)}</span>
+      ${c.nested?`<span class="badge n" title="issues in nested groups">${c.nested}</span>`:''}${c.total?`<span class="badge" title="issues at this group's own level">${c.total}</span>`:''}</div>
+      ${col?'':'<ul>'+kids.map(row).join('')+own.map(partRow).join('')+'</ul>'}</li>`;
+  }
+  function partRow(i){const p=D.parts[i]; const c=issues.filter(it=>live(it)&&it.parts.includes(i)).length;
+    return `<li><div class="row"><span class="caret"></span><input type="checkbox" data-p="${i}" ${hidden.has(i)?'':'checked'}><span class="nm" data-f="${i}" style="${focusPart===i?'color:var(--acc);font-weight:600':''}">${esc(p.name)}</span>${c?`<span class="badge n" title="issues involving this part">${c}</span>`:''}</div></li>`;}
+  $('#tree').innerHTML=row(rootKey);
+}
+function renderGlance(){
+  const keys=Object.keys(nodes).filter(k=>nodes[k].kids.size||nodes[k].parent===null);
+  $('#glance').innerHTML=keys.map(k=>{const n=nodes[k],c=levelCounts(k);
+    return `<tr class="g" data-n="${esc(k)}"><td style="padding-left:${4+n.depth*10}px">${esc(n.name)}</td><td class="num">${n.parts.length}</td><td class="num ${c.total?'hot':''}">${c.total}</td></tr>`;}).join('');
+}
+function renderRules(){
+  $('#rU').textContent=unit==='in'?'in':'mm';
+  $('#rules').innerHTML=rules.map((r,i)=>{const T=TYPES[r.type];
+    return `<div class="rule ${r.on?'':'off'}"><div class="rt"><input type="checkbox" data-ron="${i}" ${r.on?'checked':''}><span class="nm" title="${esc(r.name)}">${esc(r.name)}</span><button class="x" data-rdel="${i}" title="Delete rule">×</button></div>
+      <div class="rs">${T.label} · between ${esc(r.a||'Any')} and ${esc(r.b||'Any')}</div>
+      <div class="rl"><span>${T.what}</span><input type="number" step="any" min="0" data-rlim="${i}" value="${inputVal(r.limit)}"><span>${unit==='in'?'in':'mm'}</span></div></div>`;}).join('');
+}
+function renderCmp(){
+  const b=$('#cmpbox'); if(!cmp){b.innerHTML=''; return;}
+  const nn=issues.filter(i=>i.rev==='new'&&live(i)).length, same=issues.filter(i=>i.rev==='same'&&live(i)).length;
+  b.innerHTML=`<div class="cmpbox"><b>Compared with ${esc(cmp.file)}</b><br><span style="color:#d9363e;font-weight:600">${nn} new</span> · <span style="color:#2e8b57;font-weight:600">${resolved.length} resolved</span> · ${same} unchanged
+    <button id="cmpClear" style="float:right;font-size:11.5px">Clear</button>
+    ${resolved.length?'<ul>'+resolved.map(r=>`<li>Resolved: ${CAT[r.cat]}, ${esc(r.names[0])} ↔ ${esc(r.names[1])}</li>`).join('')+'</ul>':''}</div>`;
+}
+$('#cmpbox').addEventListener('click',e=>{if(e.target.id==='cmpClear'){cmp=null; recompute();}});
+$('#cmp').addEventListener('change',e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f||!D) return;
+  showProg('Reading older revision',0);
+  f.arrayBuffer().then(b=>runEngine(b,f.name,+$('#q').value,+$('#srch').value,(m,x)=>showProg('Older revision: '+m,x)))
+    .then(d=>{hideProg(); cmp={file:f.name,data:d}; recompute();}).catch(err=>showErr(err.message||String(err)));
+});
+function issueRows(){
+  return issues.map(it=>{const a=D.parts[it.parts[0]],b=D.parts[it.parts[1]], st=it.st;
+    const v=it.val==null?'':(+conv(it.val).toFixed(4)), L=+conv(it.lim).toFixed(4);
+    return {status:st?(st.s==='waived'?'Waived':'Needs fix'):'Open', change:it.rev==='new'?'New':it.rev==='same'?'Unchanged':'', type:CAT[it.cat], partA:a.name, partB:b.name,
+      where:(it.at.split('/').slice(1).join(' > ')||it.at), value:v, limit:L, unit, rule:it.rule, note:st&&st.n||'', date:st&&st.t||''};});
+}
+function download(name,type,text){const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+const base=()=>(D.file||D.name||'assembly').replace(/\.[^.]+$/,'')+' - review';
+$('#expCsv').onclick=()=>{ if(!D) return; const R=issueRows(), cols=['status','change','type','partA','partB','where','value','limit','unit','rule','note','date'];
+  const q=v=>{v=String(v==null?'':v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  download(base()+'.csv','text/csv',[cols.join(','),...R.map(r=>cols.map(c=>q(r[c])).join(','))].join('\r\n')); };
+$('#expHtml').onclick=()=>{ if(!D) return; const R=issueRows(), open=R.filter(r=>r.status==='Open').length;
+  const rl=rules.filter(r=>r.on).map(r=>`<li>${esc(r.name)}: ${TYPES[r.type].label}, ${TYPES[r.type].what} ${esc(fmt(r.limit))} (${esc(r.a)} / ${esc(r.b)})</li>`).join('');
+  const rows=R.map(r=>`<tr><td>${r.status}</td><td>${r.change}</td><td>${r.type}</td><td>${esc(r.partA)} ↔ ${esc(r.partB)}</td><td>${esc(r.where)}</td><td>${r.value===''?'':r.value+' '+r.unit}</td><td>${r.limit+' '+r.unit}</td><td>${esc(r.note)}</td></tr>`).join('');
+  download(base()+'.html','text/html',`<!DOCTYPE html><meta charset="utf-8"><title>${esc(base())}</title><style>body{font:14px system-ui,sans-serif;margin:32px;color:#1c2330}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd;padding:5px 8px;text-align:left;font-size:13px}th{background:#eef}h1{font-size:20px}small{color:#667}</style>
+<h1>Assembly review: ${esc(D.file||D.name)}</h1><p><b>${open} open</b> of ${R.length} issues · ${D.parts.length} parts · mesh accuracy ${esc(fmt(D.stats?D.stats.deflection:0))} · ${new Date().toISOString().slice(0,10)}${cmp?` · compared with ${esc(cmp.file)}`:''}</p>
+<h3>Rules applied</h3><ul>${rl}</ul><h3>Issues</h3><table><tr><th>Status</th><th>Change</th><th>Type</th><th>Parts</th><th>Where</th><th>Value</th><th>Limit</th><th>Note</th></tr>${rows}</table>
+<p><small>Gaps near the mesh accuracy are not reliable. Verify critical fits in CAD.</small></p>`); };
+function selectNode(k){node=k; sel=-1; focusPart=-1; renderUI(); paint(); flyToNode(k);}
+$('#unit').addEventListener('change',e=>{unit=e.target.value; $('#rL').value=inputVal(+$('#rL').dataset.mm||(unit==='in'?12.7:12.7)); if(D) renderUI();});
+$('#rL').addEventListener('input',e=>{e.target.dataset.mm=toMm(+e.target.value);});
+$('#chips').addEventListener('click',e=>{const c=e.target.dataset.c; if(!c)return; catOn[c]=!catOn[c]; if(sel>=0&&!catOn[issues[sel].cat]) sel=-1; renderUI(); paint();});
+function setStatus(i,s){
+  const it=issues[i], A=asmKey(); store[A]=store[A]||{};
+  if(!s) delete store[A][it.key]; else store[A][it.key]={s,n:(store[A][it.key]||{}).n||'',t:new Date().toISOString().slice(0,10)};
+  saveStore(); it.st=stOf(it); if(sel===i&&!live(it)&&!showW()) sel=-1; renderUI(); paint();
+}
+$('#issues').addEventListener('change',e=>{
+  const n=e.target.dataset.note; if(n===undefined) return; const it=issues[+n], A=asmKey();
+  store[A]=store[A]||{}; const cur=store[A][it.key]||{s:'fix',t:new Date().toISOString().slice(0,10)}; cur.n=e.target.value; store[A][it.key]=cur; saveStore(); it.st=cur; renderUI();
+});
+$('#issues').addEventListener('click',e=>{
+  const act=e.target.dataset.act; if(act){ e.stopPropagation(); setStatus(+e.target.dataset.i,act==='reopen'?null:act==='waive'?'waived':'fix'); return; }
+  if(e.target.tagName==='INPUT') return;
+  const c=e.target.closest('.issue'); if(!c)return; const i=+c.dataset.i; sel=sel===i?-1:i; focusPart=-1; renderUI(); paint();
+  if(sel>=0) flyTo(issues[sel].loc,Math.max(60,size*.35));
+});
+$('#glance').addEventListener('click',e=>{const tr=e.target.closest('tr'); if(tr) selectNode(tr.dataset.n);});
+$('#tree').addEventListener('click',e=>{
+  const t=e.target;
+  if(t.dataset.col){const k=t.dataset.col; collapsed.has(k)?collapsed.delete(k):collapsed.add(k); renderTree(); return;}
+  if(t.dataset.n){selectNode(t.dataset.n); return;}
+  if(t.dataset.f!==undefined){const id=+t.dataset.f; focusPart=focusPart===id?-1:id; sel=-1; renderUI(); paint();}
+});
+$('#tree').addEventListener('change',e=>{
+  const t=e.target; if(t.dataset.p!==undefined){const id=+t.dataset.p; t.checked?hidden.delete(id):hidden.add(id);}
+  if(t.dataset.g){t.dataset.g.split(',').forEach(x=>t.checked?hidden.delete(+x):hidden.add(+x));}
+  renderTree(); paint();
+});
+$('#rules').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.ron!==undefined){rules[+t.dataset.ron].on=t.checked;}
+  else if(t.dataset.rlim!==undefined){const v=+t.value; if(!(v>=0)||t.value==='') return; rules[+t.dataset.rlim].limit=toMm(v);}
+  else return;
+  saveRules(); sel=-1; recompute();
+});
+$('#rules').addEventListener('click',e=>{const d=e.target.dataset.rdel; if(d===undefined)return; rules.splice(+d,1); saveRules(); sel=-1; recompute();});
+$('#addRule').addEventListener('click',()=>{
+  const er=$('#rErr'); er.textContent='';
+  const type=$('#rType').value, a=$('#rA').value.trim()||'Any', b=$('#rB').value.trim()||'Any', raw=$('#rL').value;
+  if(raw===''||!(+raw>=0)){er.textContent='Enter a limit of zero or more.';return;}
+  if(!D){er.textContent='Load a model first.';return;}
+  const probe={a,b}, hitA=D.parts.some(p=>matches(a,p.id)), hitB=D.parts.some(p=>matches(b,p.id));
+  if(!hitA||!hitB){er.textContent='No part or group in this model matches "'+(!hitA?a:b)+'".';return;}
+  const T=TYPES[type], name=$('#rN').value.trim()||`${a==='Any'&&b==='Any'?'All parts':a+' and '+b}: ${T.label.toLowerCase()}`;
+  rules.unshift({id:'U'+(nextRule++),name,type,a,b,limit:toMm(+raw),on:true}); saveRules(); sel=-1; recompute();
+  $('#rN').value='';
+});
+$('#saveRules').addEventListener('click',()=>download('assembly-rules.json','application/json',JSON.stringify({app:'assembly-review',version:1,rules:rules.map(({name,type,a,b,limit,on})=>({name,type,a,b,limit_mm:limit,on}))},null,1)));
+$('#loadRules').addEventListener('change',e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return; const er=$('#rErr');
+  f.text().then(t=>{
+    const j=JSON.parse(t), L=Array.isArray(j)?j:j.rules; if(!Array.isArray(L)||!L.length) throw new Error('No rules found in that file.');
+    const out=L.map((r,i)=>{ const lim=+(r.limit_mm!==undefined?r.limit_mm:r.limit);
+      if(!TYPES[r.type]||!(lim>=0)) throw new Error('Rule '+(i+1)+' is not valid.');
+      return {id:'L'+(nextRule++),name:String(r.name||TYPES[r.type].label).slice(0,120),type:r.type,a:String(r.a||'Any'),b:String(r.b||'Any'),limit:lim,on:r.on!==false}; });
+    rules=out; saveRules(); sel=-1; er.textContent='Loaded '+out.length+' rules from '+f.name+'.'; if(D) recompute(); else renderRules?.();
+  }).catch(err=>{er.textContent='Could not load rules: '+err.message;});
+});
+$('#resetRules').addEventListener('click',()=>{rules=DEFAULT_RULES(); saveRules(); sel=-1; if(D) recompute();});
+$('#op').oninput=()=>D&&paint(); $('#onlyHot').onchange=()=>D&&paint(); $('#showW').onchange=()=>{sel=-1;if(D){renderUI();paint();}}; $('#nested').onchange=()=>{sel=-1;if(D){renderUI();paint();}};
+$('#reset').onclick=()=>{if(!D)return;sel=-1;focusPart=-1;resetCam();renderUI();paint();};
+</script>
+</body>
+</html>
