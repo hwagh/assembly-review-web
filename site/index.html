@@ -77,6 +77,8 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}td.hot{color:var(--red
 .add label{display:flex;flex-direction:column;font-size:11.5px;color:var(--mute);gap:2px}
 .add .full{grid-column:1/-1}.add select,.add input{width:100%}
 .hint{color:var(--mute);font-size:12px}
+#right.iso-on #chips,#right.iso-on .nest,#right.iso-on #cmpbox,#right.iso-on .glance{display:none}
+.backbar{margin-bottom:8px}
 details.help{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:12px;background:var(--panel);font-size:12.5px}
 details.help summary{cursor:pointer;font-weight:600}details.help ol{padding-left:18px;margin:8px 0}details.help li{margin-bottom:4px}
 .issue.waived{border-left-color:var(--grey);opacity:.6}.issue.waived .k{color:var(--mute)}
@@ -155,8 +157,8 @@ details.help summary{cursor:pointer;font-weight:600}details.help ol{padding-left
     <label class="nest"><input type="checkbox" id="nested" title="Also list issues found inside the sub-groups of the selected group"> Include groups nested inside</label>
     <label class="nest"><input type="checkbox" id="showW" title="List issues you have waived, so you can review or reopen them"> Show waived issues</label>
     <div id="issues"></div>
-    <h2 style="margin-top:14px" title="Every group with its part count and the number of open issues at its own level. Click a row to review that group.">All groups at a glance</h2>
-    <table><thead><tr><th>Group</th><th>Parts</th><th title="Issues at the group's own level">Issues</th></tr></thead><tbody id="glance"></tbody></table>
+    <h2 class="glance" style="margin-top:14px" title="Every group with its part count and the number of open issues at its own level. Click a row to review that group.">All groups at a glance</h2>
+    <table class="glance"><thead><tr><th>Group</th><th>Parts</th><th title="Issues at the group's own level">Issues</th></tr></thead><tbody id="glance"></tbody></table>
   </aside>
 </main>
 
@@ -399,7 +401,9 @@ function renderUI(){
   $('#chips').innerHTML=Object.keys(CAT).map(c=>`<span class="chip ${catOn[c]?'on':''} ${cnt[c]?'':'zero'}" data-c="${c}" title="Show or hide ${CAT[c].toLowerCase()} issues. The number is how many open issues of this kind are in the current view.">${CAT[c]} ${cnt[c]}</span>`).join('');
   const V=vis(), all=issues.filter(live).length, nW=issues.length-all;
   $('#sum').innerHTML=(all?`<b style="color:var(--red)">${all} issue${all>1?'s':''}</b> in total${nW?` (+${nW} waived)`:''}`:`<span class="ok">No open issues at these limits</span>`)+` · ${D.parts.length} parts`+(D.stats?` · ${Math.round(D.stats.triangles/1000)}k triangles · mesh accuracy ${fmt(D.stats.deflection)}`:'');
-  $('#issues').innerHTML=V.length?V.map(issueCard).join(''):`<div class="empty">${lc.nested&&!$('#nested').checked?`Nothing at this level. ${lc.nested} issue${lc.nested>1?'s':''} in nested groups: tick the box above or select the group.`:'Nothing to flag here at the current limits.'}</div>`;
+  const isoSel=sel>=0&&$('#iso').checked&&issues[sel]; $('#right').classList.toggle('iso-on',!!isoSel);
+  if(isoSel){ $('#issues').innerHTML='<div class="backbar"><button id="backAll" title="Leave this issue and list all issues again">‹ Show all issues</button></div>'+issueCard(sel); }
+  else $('#issues').innerHTML=V.length?V.map(issueCard).join(''):`<div class="empty">${lc.nested&&!$('#nested').checked?`Nothing at this level. ${lc.nested} issue${lc.nested>1?'s':''} in nested groups: tick the box above or select the group.`:'Nothing to flag here at the current limits.'}</div>`;
   renderTree(); renderGlance(); renderRules(); renderCmp();
 }
 function issueCard(i){
@@ -488,6 +492,7 @@ $('#issues').addEventListener('change',e=>{
 });
 $('#issues').addEventListener('click',e=>{
   const act=e.target.dataset.act; if(act){ e.stopPropagation(); setStatus(+e.target.dataset.i,act==='reopen'?null:act==='waive'?'waived':'fix'); return; }
+  if(e.target.id==='backAll'){ sel=-1; renderUI(); paint(); return; }
   if(e.target.tagName==='INPUT') return;
   const c=e.target.closest('.issue'); if(!c)return; selectIssue(+c.dataset.i,true);
 });
@@ -565,7 +570,7 @@ $('#loadRules').addEventListener('change',e=>{
   }).catch(err=>{er.textContent='Could not load rules: '+err.message;});
 });
 $('#resetRules').addEventListener('click',()=>{rules=DEFAULT_RULES(); saveRules(); sel=-1; if(D) recompute();});
-$('#iso').onchange=()=>D&&paint(); $('#op').oninput=()=>D&&paint(); $('#onlyHot').onchange=()=>D&&paint(); $('#showW').onchange=()=>{sel=-1;if(D){renderUI();paint();}}; $('#nested').onchange=()=>{sel=-1;if(D){renderUI();paint();}};
+$('#iso').onchange=()=>{if(D){renderUI();paint();}}; $('#op').oninput=()=>D&&paint(); $('#onlyHot').onchange=()=>D&&paint(); $('#showW').onchange=()=>{sel=-1;if(D){renderUI();paint();}}; $('#nested').onchange=()=>{sel=-1;if(D){renderUI();paint();}};
 $('#reset').onclick=()=>{if(!D)return;sel=-1;focusPart=-1;resetCam();renderUI();paint();};
 </script>
 </body>
