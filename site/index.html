@@ -143,6 +143,7 @@ details.help summary{cursor:pointer;font-weight:600}details.help ol{padding-left
     <div class="legend"><span class="sw" style="background:var(--red)"></span>part in an issue &nbsp; <span class="sw" style="background:#9aa4b2"></span>no issue &nbsp; <span class="sw" style="background:#9aa4b2;opacity:.25"></span>outside this group</div>
     <div class="bar">
       <label title="Make parts more or less see-through so you can see inside">Opacity <input id="op" type="range" min="10" max="100" value="55"></label>
+      <label title="When you select an issue (in the list or by clicking it in 3D), hide every other part and show only the parts involved"><input id="iso" type="checkbox" checked> Isolate selected issue</label>
       <label title="Hide every part that is not part of an issue in this view"><input id="onlyHot" type="checkbox"> Issue parts only</label>
       <button id="reset" title="Return the camera to the full assembly and clear the selected issue">Reset view</button>
     </div>
@@ -376,10 +377,11 @@ function paint(){
     if(selParts){ if(isSel){color='#d9363e';o=.95;} else {color=GROUP_COL[p.group]; o=Math.min(o,.18);} }
     if(focusPart===i){color='#2f6fed';o=.95;}
     m.color.set(color); m.opacity=o; m.emissive.set(isSel||focusPart===i?0x330000:0x000000);
-    const show=!hidden.has(i)&&(!only||isHot||focusPart===i); meshes[i].visible=show; lines[i].visible=show; lines[i].material.opacity=(selParts&&!isSel)||!inN?.07:.25;
+    const iso=selParts&&$('#iso').checked; const show=iso?!!isSel:(!hidden.has(i)&&(!only||isHot||focusPart===i)); meshes[i].visible=show; lines[i].visible=show; lines[i].material.opacity=(selParts&&!isSel)||!inN?.07:.25;
   });
   const Vs=new Set(V);
-  issues.forEach((it,i)=>{const on=Vs.has(i); it._m.visible=on; it._m.scale.setScalar(i===sel?.085:.05);});
+  const isoOn=sel>=0&&$('#iso').checked;
+  issues.forEach((it,i)=>{const on=isoOn?i===sel:Vs.has(i); it._m.visible=on; it._m.scale.setScalar(i===sel?.085:.05);});
   render();
 }
 
@@ -487,9 +489,39 @@ $('#issues').addEventListener('change',e=>{
 $('#issues').addEventListener('click',e=>{
   const act=e.target.dataset.act; if(act){ e.stopPropagation(); setStatus(+e.target.dataset.i,act==='reopen'?null:act==='waive'?'waived':'fix'); return; }
   if(e.target.tagName==='INPUT') return;
-  const c=e.target.closest('.issue'); if(!c)return; const i=+c.dataset.i; sel=sel===i?-1:i; focusPart=-1; renderUI(); paint();
-  if(sel>=0) flyTo(issues[sel].loc,Math.max(60,size*.35));
+  const c=e.target.closest('.issue'); if(!c)return; selectIssue(+c.dataset.i,true);
 });
+function selectIssue(i,toggle){
+  sel=(toggle&&sel===i)?-1:i; focusPart=-1; renderUI(); paint();
+  if(sel<0) return;
+  const it=issues[sel], b=new THREE.Box3(); it.parts.forEach(k=>b.expandByObject(meshes[k]));
+  const c=b.getCenter(new THREE.Vector3()), diag=b.getSize(new THREE.Vector3()).length();
+  flyTo([c.x,c.y,c.z],Math.min(size*2,Math.max(40,diag*1.6)));
+  const el=document.querySelector('.issue.sel'); if(el) el.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+/* click an issue marker (or a part with an issue) in the 3D view */
+(function(){
+  let down=null; const ray=new THREE.Raycaster(), V=new THREE.Vector3();
+  const cv=()=>renderer&&renderer.domElement;
+  document.addEventListener('pointerdown',e=>{ if(cv()&&e.target===cv()) down={x:e.clientX,y:e.clientY}; });
+  document.addEventListener('pointerup',e=>{
+    if(!down||!D||!cv()||e.target!==cv()){down=null;return;}
+    const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y); down=null; if(moved>4) return;
+    const r=cv().getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, V0=vis();
+    // 1) the nearest visible issue marker within 22 px
+    let best=-1,bd=22;
+    V0.forEach(i=>{V.set(...issues[i].loc).project(camera); const px=(V.x+1)/2*r.width, py=(1-V.y)/2*r.height, d=Math.hypot(px-x,py-y); if(V.z<1&&d<bd){bd=d;best=i;}});
+    // 2) otherwise a part under the cursor that has an issue
+    if(best<0){
+      ray.setFromCamera({x:x/r.width*2-1,y:-(y/r.height)*2+1},camera);
+      const hit=ray.intersectObjects(meshes.filter(m=>m.visible),false)[0];
+      if(hit){const pid=meshes.indexOf(hit.object); let bd2=1e18;
+        V0.forEach(i=>{ if(!issues[i].parts.includes(pid)) return; const d=hit.point.distanceToSquared(new THREE.Vector3(...issues[i].loc)); if(d<bd2){bd2=d;best=i;} }); }
+    }
+    if(best>=0){ if(best!==sel) selectIssue(best,false); }
+    else if(sel>=0){ sel=-1; renderUI(); paint(); }
+  });
+})();
 $('#glance').addEventListener('click',e=>{const tr=e.target.closest('tr'); if(tr) selectNode(tr.dataset.n);});
 $('#tree').addEventListener('click',e=>{
   const t=e.target;
@@ -533,7 +565,7 @@ $('#loadRules').addEventListener('change',e=>{
   }).catch(err=>{er.textContent='Could not load rules: '+err.message;});
 });
 $('#resetRules').addEventListener('click',()=>{rules=DEFAULT_RULES(); saveRules(); sel=-1; if(D) recompute();});
-$('#op').oninput=()=>D&&paint(); $('#onlyHot').onchange=()=>D&&paint(); $('#showW').onchange=()=>{sel=-1;if(D){renderUI();paint();}}; $('#nested').onchange=()=>{sel=-1;if(D){renderUI();paint();}};
+$('#iso').onchange=()=>D&&paint(); $('#op').oninput=()=>D&&paint(); $('#onlyHot').onchange=()=>D&&paint(); $('#showW').onchange=()=>{sel=-1;if(D){renderUI();paint();}}; $('#nested').onchange=()=>{sel=-1;if(D){renderUI();paint();}};
 $('#reset').onclick=()=>{if(!D)return;sel=-1;focusPart=-1;resetCam();renderUI();paint();};
 </script>
 </body>
