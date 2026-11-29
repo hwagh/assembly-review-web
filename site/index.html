@@ -92,21 +92,22 @@ details.help summary{cursor:pointer;font-weight:600}details.help ol{padding-left
 <body>
 <header>
   <h1 id="title">Assembly review</h1>
-  <span class="sum" id="sum"></span>
+  <span class="sum" id="sum" title="Open issues in the whole assembly, waived issues, part count and the mesh accuracy used"></span>
   <span class="up">
-    <label class="btn primary" for="cad">Open CAD file<input id="cad" type="file" accept=".step,.stp,.iges,.igs,.brep" hidden></label>
-    <select id="q" title="Mesh accuracy: finer is slower"><option value="0.2">Fast (0.2 mm)</option><option value="0.05" selected>Normal (0.05 mm)</option><option value="0.02">Fine (0.02 mm)</option></select>
-    <select id="srch" title="How far apart two parts can be and still be compared"><option value="25" selected>Compare parts within 1 in</option><option value="50">Compare parts within 2 in</option><option value="100">Compare parts within 4 in</option></select>
-    <button id="sample">Load sample</button>
-    <label class="btn" for="cmp" title="Load an older revision of the same assembly and see what changed">Compare revision<input id="cmp" type="file" accept=".step,.stp" hidden></label>
-    <button id="expCsv" title="Download all issues as a spreadsheet file">Export CSV</button>
-    <button id="expHtml" title="Download a report to print or send">Export report</button>
-    <select id="unit" title="Units for limits and results"><option value="mm" selected>mm</option><option value="in">inches</option></select>
+    <label class="btn primary" for="cad" title="Choose a STEP file (.step or .stp) exported from Creo or SolidWorks. It is analysed on this computer and is not uploaded.">Open CAD file<input id="cad" type="file" accept=".step,.stp,.iges,.igs,.brep" hidden></label>
+    <select id="q" title="Mesh accuracy. Finer settings measure small gaps more reliably but take longer. After changing it, press Run again."><option value="0.2">Fast (0.2 mm)</option><option value="0.05" selected>Normal (0.05 mm)</option><option value="0.02">Fine (0.02 mm)</option></select>
+    <select id="srch" title="How far apart two parts can be and still be compared. A larger distance finds more gap-too-large issues but takes longer. After changing it, press Run again."><option value="25" selected>Compare parts within 1 in</option><option value="50">Compare parts within 2 in</option><option value="100">Compare parts within 4 in</option></select>
+    <button id="rerun" class="btn primary" style="display:none" title="You changed the accuracy or search distance. Analyse the same file again with the new settings.">Run again</button>
+    <button id="sample" title="Load the built-in example actuator assembly, which has planted defects, to see how the tool works.">Load sample</button>
+    <label class="btn" for="cmp" title="Choose an older revision of this assembly. Each issue is then marked NEW or UNCHANGED, and issues that no longer occur are listed as resolved.">Compare revision<input id="cmp" type="file" accept=".step,.stp" hidden></label>
+    <button id="expCsv" title="Download every issue (with status, notes, values and limits) as a CSV file that opens in Excel.">Export CSV</button>
+    <button id="expHtml" title="Download a report page with the rules used and all issues. Open it and print to PDF to share.">Export report</button>
+    <select id="unit" title="Units for limits and results: millimetres or inches. Limits you type use the unit shown here."><option value="mm" selected>mm</option><option value="in">inches</option></select>
   </span>
 </header>
 <main>
   <aside id="left">
-    <details class="help"><summary>How to use</summary>
+    <details class="help"><summary title="Short guide to using this page">How to use</summary>
       <ol>
         <li>Click <b>Open CAD file</b> (or drop a file on the 3D view) and choose a STEP file exported from Creo or SolidWorks.</li>
         <li>The assembly is split into its groups. Click a group on the left to see the issues where its parts meet. Click the top item to see the joints between groups.</li>
@@ -116,21 +117,21 @@ details.help summary{cursor:pointer;font-weight:600}details.help ol{padding-left
       </ol>
       <div class="hint">Your file stays on your computer; nothing is uploaded. Accuracy is set by the mesh setting (0.05 mm by default). Gaps close to that value are not reliable: check critical fits in CAD. Only round holes and shafts are checked for misalignment.</div>
     </details>
-    <h2>Groups found</h2><ul class="tree" id="tree"></ul>
+    <h2 title="The assembly split into its groups and sub-groups, taken from the CAD file structure">Groups found</h2><ul class="tree" id="tree"></ul>
     <div class="what" style="margin-top:8px">Red number: issues at this group's own level. Grey number: issues in groups nested inside it.</div>
-    <h2 style="margin-top:16px">Rules</h2>
+    <h2 style="margin-top:16px" title="The limits used to flag issues. Change a limit or switch a rule off and the results update at once.">Rules</h2>
     <div id="rules"></div>
     <div class="add">
-      <label class="full">Rule type<select id="rType">
+      <label class="full" title="What the rule checks. Interference: parts overlap more than the limit. Tight fit: gap smaller than the limit. Gap too large: gap bigger than the limit. Misalignment: hole and shaft axes are further apart than the limit.">Rule type<select id="rType">
         <option value="large">Gap too large (maximum gap)</option>
         <option value="tight">Tight fit (minimum gap)</option>
         <option value="interference">Interference (allowed penetration)</option>
         <option value="misalign">Misalignment (allowed axis offset)</option></select></label>
-      <label>Between<input id="rA" type="text" list="pl" placeholder="part, group or Any"></label>
-      <label>and<input id="rB" type="text" list="pl" placeholder="part, group or Any"></label>
-      <label>Limit (<span id="rU">mm</span>)<input id="rL" type="number" step="any" min="0" value="12.7"></label>
-      <label>Name (optional)<input id="rN" type="text" placeholder="e.g. Flange to cover"></label>
-      <div class="full"><button id="addRule" class="btn primary">Add rule</button> <button id="resetRules">Reset rules</button> <button id="saveRules" title="Download the rules as a file to share">Save rules</button> <label class="btn" for="loadRules" title="Load a rules file">Load rules<input id="loadRules" type="file" accept=".json" hidden></label></div>
+      <label title="A part name, a group name, or Any. End with * to match a prefix (Bolt*).">Between<input id="rA" type="text" list="pl" placeholder="part, group or Any"></label>
+      <label title="A part name, a group name, or Any. The rule applies to pairs with one part from each side.">and<input id="rB" type="text" list="pl" placeholder="part, group or Any"></label>
+      <label title="The threshold for this rule, in the unit chosen at the top. Zero or more.">Limit (<span id="rU">mm</span>)<input id="rL" type="number" step="any" min="0" value="12.7"></label>
+      <label title="A label shown on issues from this rule. Optional.">Name (optional)<input id="rN" type="text" placeholder="e.g. Flange to cover"></label>
+      <div class="full"><button id="addRule" class="btn primary" title="Add this rule and re-check the model now">Add rule</button> <button id="resetRules" title="Go back to the four starting rules">Reset rules</button> <button id="saveRules" title="Download the rules as a file to share">Save rules</button> <label class="btn" for="loadRules" title="Load a rules file">Load rules<input id="loadRules" type="file" accept=".json" hidden></label></div>
       <div class="full hint" id="rErr"></div>
       <div class="full hint">Part names can end with * (Bolt*). A group name covers every part in it. Gap rules compare parts within the search distance chosen at the top.</div>
     </div>
@@ -138,22 +139,22 @@ details.help summary{cursor:pointer;font-weight:600}details.help ol{padding-left
   </aside>
   <div id="view">
     <div id="prog" style="display:none"><div class="pbox"><div id="pmsg">Starting</div><div class="pbar"><div id="pfill"></div></div><div class="pnote">Runs in your browser. The file isn't uploaded anywhere.</div></div></div>
-    <div id="drop" class="dropmsg">Drop a STEP file here, or use Open CAD file</div>
+    <div id="drop" class="dropmsg" title="You can also drag a STEP file onto the 3D view">Drop a STEP file here, or use Open CAD file</div>
     <div class="legend"><span class="sw" style="background:var(--red)"></span>part in an issue &nbsp; <span class="sw" style="background:#9aa4b2"></span>no issue &nbsp; <span class="sw" style="background:#9aa4b2;opacity:.25"></span>outside this group</div>
     <div class="bar">
-      <label>Opacity <input id="op" type="range" min="10" max="100" value="55"></label>
-      <label><input id="onlyHot" type="checkbox"> Issue parts only</label>
-      <button id="reset">Reset view</button>
+      <label title="Make parts more or less see-through so you can see inside">Opacity <input id="op" type="range" min="10" max="100" value="55"></label>
+      <label title="Hide every part that is not part of an issue in this view"><input id="onlyHot" type="checkbox"> Issue parts only</label>
+      <button id="reset" title="Return the camera to the full assembly and clear the selected issue">Reset view</button>
     </div>
   </div>
   <aside id="right">
     <div class="crumb" id="crumb"></div><div class="scope" id="scope"></div><div class="what" id="what"></div>
     <div class="chips" id="chips"></div>
     <div id="cmpbox"></div>
-    <label class="nest"><input type="checkbox" id="nested"> Include groups nested inside</label>
-    <label class="nest"><input type="checkbox" id="showW"> Show waived issues</label>
+    <label class="nest"><input type="checkbox" id="nested" title="Also list issues found inside the sub-groups of the selected group"> Include groups nested inside</label>
+    <label class="nest"><input type="checkbox" id="showW" title="List issues you have waived, so you can review or reopen them"> Show waived issues</label>
     <div id="issues"></div>
-    <h2 style="margin-top:14px">All groups at a glance</h2>
+    <h2 style="margin-top:14px" title="Every group with its part count and the number of open issues at its own level. Click a row to review that group.">All groups at a glance</h2>
     <table><thead><tr><th>Group</th><th>Parts</th><th title="Issues at the group's own level">Issues</th></tr></thead><tbody id="glance"></tbody></table>
   </aside>
 </main>
@@ -216,10 +217,22 @@ function runEngine(buf,name,defl,search,prog){
     w.postMessage({buf,name,defl,search},[buf]);
   });
 }
+let lastFile=null, ran=null;
+const staleCheck=()=>{ const b=$('#rerun'); b.style.display=(lastFile&&ran&&(ran.defl!==+$('#q').value||ran.search!==+$('#srch').value))?'':'none'; };
 function analyze(buf,name){
   $('#drop').style.display='none'; showProg('Starting',0);
-  runEngine(buf,name,+$('#q').value,+$('#srch').value,(m,f)=>showProg(m,f)).then(d=>{hideProg(); d.file=name; init(d);}).catch(e=>showErr(e.message||String(e)));
+  lastFile={buf:buf.slice(0),name}; const defl=+$('#q').value, search=+$('#srch').value;
+  return runEngine(buf,name,defl,search,(m,f)=>showProg(m,f)).then(d=>{hideProg(); d.file=name; ran={defl,search}; init(d); staleCheck();}).catch(e=>showErr(e.message||String(e)));
 }
+$('#q').addEventListener('change',staleCheck); $('#srch').addEventListener('change',staleCheck);
+$('#rerun').addEventListener('click',()=>{
+  if(!lastFile) return; const c=cmp;
+  analyze(lastFile.buf.slice(0),lastFile.name).then(()=>{
+    if(!c||!c.buf||!D) return;
+    showProg('Re-reading older revision',0);
+    return runEngine(c.buf.slice(0),c.file,+$('#q').value,+$('#srch').value,(m,x)=>showProg('Older revision: '+m,x)).then(d=>{hideProg(); cmp={file:c.file,data:d,buf:c.buf}; recompute();});
+  }).catch(e=>showErr(e.message||String(e)));
+});
 window.addEventListener('load',()=>$('#sample').click());
 
 function init(d){
@@ -381,7 +394,7 @@ function renderUI(){
   $('#what').textContent=isRoot?`Checks at the joints between the ${n.kids.size||0} groups of ${n.name}.`:`${n.parts.length} parts in ${n.name}.`;
   const lc=levelCounts(node), cnt={interference:0,misalignment:0,tight:0,large:0};
   issues.forEach((it,i)=>{if(inScope(i)&&live(it)) cnt[it.cat]++;});
-  $('#chips').innerHTML=Object.keys(CAT).map(c=>`<span class="chip ${catOn[c]?'on':''} ${cnt[c]?'':'zero'}" data-c="${c}">${CAT[c]} ${cnt[c]}</span>`).join('');
+  $('#chips').innerHTML=Object.keys(CAT).map(c=>`<span class="chip ${catOn[c]?'on':''} ${cnt[c]?'':'zero'}" data-c="${c}" title="Show or hide ${CAT[c].toLowerCase()} issues. The number is how many open issues of this kind are in the current view.">${CAT[c]} ${cnt[c]}</span>`).join('');
   const V=vis(), all=issues.filter(live).length, nW=issues.length-all;
   $('#sum').innerHTML=(all?`<b style="color:var(--red)">${all} issue${all>1?'s':''}</b> in total${nW?` (+${nW} waived)`:''}`:`<span class="ok">No open issues at these limits</span>`)+` · ${D.parts.length} parts`+(D.stats?` · ${Math.round(D.stats.triangles/1000)}k triangles · mesh accuracy ${fmt(D.stats.deflection)}`:'');
   $('#issues').innerHTML=V.length?V.map(issueCard).join(''):`<div class="empty">${lc.nested&&!$('#nested').checked?`Nothing at this level. ${lc.nested} issue${lc.nested>1?'s':''} in nested groups: tick the box above or select the group.`:'Nothing to flag here at the current limits.'}</div>`;
@@ -396,8 +409,8 @@ function issueCard(i){
   const ga=a.path.slice(1).join(' › ')||a.path[0], gb=b.path.slice(1).join(' › ')||b.path[0];
   const st=it.st, stc=st?(st.s==='waived'?'waived':'fix'):'';
   const tag=(it.rev==='new'?'<span class="tag new">NEW</span>':'')+(st?`<span class="tag st">${st.s==='waived'?'Waived':'Needs fix'}</span>`:'');
-  const acts=`<div class="acts">${st?`<button data-act="reopen" data-i="${i}">Reopen</button>`:`<button data-act="waive" data-i="${i}">Waive</button><button data-act="fix" data-i="${i}">Needs fix</button>`}${st?`<input type="text" data-note="${i}" placeholder="Note (why, who, ticket)" value="${esc(st.n||'')}">`:''}</div>`;
-  return `<div class="issue ${stc} ${i===sel?'sel':''}" data-i="${i}"><div class="k">${CAT[it.cat]}${tag}</div><div class="t">${esc(a.name)} ↔ ${esc(b.name)}</div><div>${m}</div><div class="s">${ga===gb?esc(ga):esc(ga)+' ↔ '+esc(gb)} · ${esc(it.rule)}</div>${acts}</div>`;
+  const acts=`<div class="acts">${st?`<button data-act="reopen" data-i="${i}" title="Move this issue back to open">Reopen</button>`:`<button data-act="waive" data-i="${i}" title="Accept this issue as it is. It stops counting as open. Add a note to say why.">Waive</button><button data-act="fix" data-i="${i}" title="Mark this issue as a real problem someone must fix">Needs fix</button>`}${st?`<input type="text" data-note="${i}" title="Why this was waived or who is fixing it. Saved when you click away." placeholder="Note (why, who, ticket)" value="${esc(st.n||'')}">`:''}</div>`;
+  return `<div class="issue ${stc} ${i===sel?'sel':''}" data-i="${i}" title="Click to fly to this issue in 3D. Click again to deselect."><div class="k">${CAT[it.cat]}${tag}</div><div class="t">${esc(a.name)} ↔ ${esc(b.name)}</div><div>${m}</div><div class="s">${ga===gb?esc(ga):esc(ga)+' ↔ '+esc(gb)} · ${esc(it.rule)}</div>${acts}</div>`;
 }
 function renderTree(){
   const rootKey=Object.keys(nodes).find(k=>nodes[k].parent===null);
@@ -405,40 +418,40 @@ function renderTree(){
   function row(k){
     const n=nodes[k], kids=[...n.kids], own=n.parts.filter(i=>D.parts[i].path.join('/')===k), col=collapsed.has(k), c=lc[k];
     const ids=n.parts, off=ids.every(i=>hidden.has(i));
-    return `<li><div class="row grp ${k===node?'cur':''}"><span class="caret" data-col="${esc(k)}">${kids.length||own.length?(col?'▸':'▾'):''}</span>
-      <input type="checkbox" data-g="${ids.join(',')}" ${off?'':'checked'}><span class="nm" data-n="${esc(k)}">${esc(n.name)}</span>
+    return `<li><div class="row grp ${k===node?'cur':''}"><span class="caret" data-col="${esc(k)}" title="Expand or collapse">${kids.length||own.length?(col?'▸':'▾'):''}</span>
+      <input type="checkbox" data-g="${ids.join(',')}" ${off?'':'checked'} title="Show or hide every part in this group in 3D"><span class="nm" data-n="${esc(k)}" title="Click to review the issues where this group's parts meet">${esc(n.name)}</span>
       ${c.nested?`<span class="badge n" title="issues in nested groups">${c.nested}</span>`:''}${c.total?`<span class="badge" title="issues at this group's own level">${c.total}</span>`:''}</div>
       ${col?'':'<ul>'+kids.map(row).join('')+own.map(partRow).join('')+'</ul>'}</li>`;
   }
   function partRow(i){const p=D.parts[i]; const c=issues.filter(it=>live(it)&&it.parts.includes(i)).length;
-    return `<li><div class="row"><span class="caret"></span><input type="checkbox" data-p="${i}" ${hidden.has(i)?'':'checked'}><span class="nm" data-f="${i}" style="${focusPart===i?'color:var(--acc);font-weight:600':''}">${esc(p.name)}</span>${c?`<span class="badge n" title="issues involving this part">${c}</span>`:''}</div></li>`;}
+    return `<li><div class="row"><span class="caret"></span><input type="checkbox" data-p="${i}" ${hidden.has(i)?'':'checked'} title="Show or hide this part in 3D"><span class="nm" title="Click to highlight this part in blue" data-f="${i}" style="${focusPart===i?'color:var(--acc);font-weight:600':''}">${esc(p.name)}</span>${c?`<span class="badge n" title="issues involving this part">${c}</span>`:''}</div></li>`;}
   $('#tree').innerHTML=row(rootKey);
 }
 function renderGlance(){
   const keys=Object.keys(nodes).filter(k=>nodes[k].kids.size||nodes[k].parent===null);
   $('#glance').innerHTML=keys.map(k=>{const n=nodes[k],c=levelCounts(k);
-    return `<tr class="g" data-n="${esc(k)}"><td style="padding-left:${4+n.depth*10}px">${esc(n.name)}</td><td class="num">${n.parts.length}</td><td class="num ${c.total?'hot':''}">${c.total}</td></tr>`;}).join('');
+    return `<tr class="g" data-n="${esc(k)}" title="Click to review this group"><td style="padding-left:${4+n.depth*10}px">${esc(n.name)}</td><td class="num">${n.parts.length}</td><td class="num ${c.total?'hot':''}">${c.total}</td></tr>`;}).join('');
 }
 function renderRules(){
   $('#rU').textContent=unit==='in'?'in':'mm';
   $('#rules').innerHTML=rules.map((r,i)=>{const T=TYPES[r.type];
-    return `<div class="rule ${r.on?'':'off'}"><div class="rt"><input type="checkbox" data-ron="${i}" ${r.on?'checked':''}><span class="nm" title="${esc(r.name)}">${esc(r.name)}</span><button class="x" data-rdel="${i}" title="Delete rule">×</button></div>
+    return `<div class="rule ${r.on?'':'off'}"><div class="rt"><input type="checkbox" data-ron="${i}" ${r.on?'checked':''} title="Turn this rule on or off"><span class="nm" title="${esc(r.name)}">${esc(r.name)}</span><button class="x" data-rdel="${i}" title="Delete rule">×</button></div>
       <div class="rs">${T.label} · between ${esc(r.a||'Any')} and ${esc(r.b||'Any')}</div>
-      <div class="rl"><span>${T.what}</span><input type="number" step="any" min="0" data-rlim="${i}" value="${inputVal(r.limit)}"><span>${unit==='in'?'in':'mm'}</span></div></div>`;}).join('');
+      <div class="rl"><span>${T.what}</span><input type="number" step="any" min="0" data-rlim="${i}" value="${inputVal(r.limit)}" title="Limit for this rule. Change it and the results update at once."><span>${unit==='in'?'in':'mm'}</span></div></div>`;}).join('');
 }
 function renderCmp(){
   const b=$('#cmpbox'); if(!cmp){b.innerHTML=''; return;}
   const nn=issues.filter(i=>i.rev==='new'&&live(i)).length, same=issues.filter(i=>i.rev==='same'&&live(i)).length;
   b.innerHTML=`<div class="cmpbox"><b>Compared with ${esc(cmp.file)}</b><br><span style="color:#d9363e;font-weight:600">${nn} new</span> · <span style="color:#2e8b57;font-weight:600">${resolved.length} resolved</span> · ${same} unchanged
-    <button id="cmpClear" style="float:right;font-size:11.5px">Clear</button>
+    <button id="cmpClear" style="float:right;font-size:11.5px" title="Stop comparing and remove the NEW / resolved marks">Clear</button>
     ${resolved.length?'<ul>'+resolved.map(r=>`<li>Resolved: ${CAT[r.cat]}, ${esc(r.names[0])} ↔ ${esc(r.names[1])}</li>`).join('')+'</ul>':''}</div>`;
 }
 $('#cmpbox').addEventListener('click',e=>{if(e.target.id==='cmpClear'){cmp=null; recompute();}});
 $('#cmp').addEventListener('change',e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f||!D) return;
   showProg('Reading older revision',0);
-  f.arrayBuffer().then(b=>runEngine(b,f.name,+$('#q').value,+$('#srch').value,(m,x)=>showProg('Older revision: '+m,x)))
-    .then(d=>{hideProg(); cmp={file:f.name,data:d}; recompute();}).catch(err=>showErr(err.message||String(err)));
+  f.arrayBuffer().then(b=>{const keep=b.slice(0); return runEngine(b,f.name,+$('#q').value,+$('#srch').value,(m,x)=>showProg('Older revision: '+m,x)).then(d=>({d,keep}));})
+    .then(({d,keep})=>{hideProg(); cmp={file:f.name,data:d,buf:keep}; recompute();}).catch(err=>showErr(err.message||String(err)));
 });
 function issueRows(){
   return issues.map(it=>{const a=D.parts[it.parts[0]],b=D.parts[it.parts[1]], st=it.st;
