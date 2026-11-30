@@ -46,12 +46,14 @@ ul.tree,ul.tree ul{list-style:none;margin:0;padding-left:14px}ul.tree{padding-le
 .what{color:var(--mute);font-size:12.5px;margin-bottom:10px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .chip{border:1px solid var(--line);border-radius:99px;padding:2px 10px;cursor:pointer;font-size:12.5px;background:var(--panel);user-select:none}
-.chip.on{border-color:var(--red);color:var(--red);background:var(--redbg)}
+.chip{display:inline-flex;align-items:center;gap:5px}.chip img,.issue .k img{width:15px;height:15px;vertical-align:-3px;margin-right:5px}
+.chip.on{border-color:var(--cc,var(--red));color:var(--cc,var(--red));background:color-mix(in srgb,var(--cc,var(--red)) 11%,var(--panel))}
+.c-interference{--cc:#d9363e}.c-misalignment{--cc:#8e44ad}.c-tight{--cc:#e08a00}.c-large{--cc:#2f6fed}
 .chip.zero{opacity:.5}
 .nest{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mute);margin-bottom:10px}
-.issue{border:1px solid var(--line);border-left:4px solid var(--red);border-radius:6px;padding:8px 10px;margin-bottom:8px;cursor:pointer;background:var(--panel)}
-.issue:hover{border-color:var(--red)}.issue.sel{background:var(--redbg);border-color:var(--red)}
-.issue .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--red);font-weight:700}
+.issue{border:1px solid var(--line);border-left:4px solid var(--cc,var(--red));border-radius:6px;padding:8px 10px;margin-bottom:8px;cursor:pointer;background:var(--panel)}
+.issue:hover{border-color:var(--cc,var(--red))}.issue.sel{background:color-mix(in srgb,var(--cc,var(--red)) 10%,var(--panel));border-color:var(--cc,var(--red))}
+.issue .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--cc,var(--red));font-weight:700}
 .issue .t{font-weight:600;margin:1px 0}.issue .s{color:var(--mute);font-size:12px}
 .empty{color:var(--mute);padding:10px 2px}.ok{color:#2e8b57}
 table{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:12px}
@@ -82,7 +84,9 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}td.hot{color:var(--red
 details.help{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin-bottom:12px;background:var(--panel);font-size:12.5px}
 details.help summary{cursor:pointer;font-weight:600}details.help ol{padding-left:18px;margin:8px 0}details.help li{margin-bottom:4px}
 .issue.waived{border-left-color:var(--grey);opacity:.6}.issue.waived .k{color:var(--mute)}
-.issue.fix{border-left-color:#d98a1f}.issue.fix .k{color:#d98a1f}
+#callout{position:absolute;display:none;pointer-events:none;z-index:6;max-width:290px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--cc,var(--red));border-radius:8px;padding:7px 11px;font-size:12.5px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+#callout .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;color:var(--cc);margin-bottom:2px}#callout .k img{width:15px;height:15px;vertical-align:-3px;margin-right:4px}#callout .t{font-weight:600}
+.legend .li{display:inline-flex;align-items:center;gap:4px;margin-right:10px}.legend .li img{width:14px;height:14px}
 .tag{display:inline-block;font-size:10.5px;font-weight:700;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
 .tag.new{background:#d9363e;color:#fff}.tag.fixed{background:#d98a1f;color:#fff}.tag.st{background:var(--bg);border:1px solid var(--line);color:var(--mute)}
 .acts{display:flex;gap:5px;align-items:center;margin-top:6px;flex-wrap:wrap}.acts button{font-size:11.5px;padding:1px 7px}
@@ -140,9 +144,10 @@ details.help summary{cursor:pointer;font-weight:600}details.help ol{padding-left
     <datalist id="pl"></datalist>
   </aside>
   <div id="view">
+    <div id="callout"></div>
     <div id="prog" style="display:none"><div class="pbox"><div id="pmsg">Starting</div><div class="pbar"><div id="pfill"></div></div><div class="pnote">Runs in your browser. The file isn't uploaded anywhere.</div></div></div>
     <div id="drop" class="dropmsg" title="You can also drag a STEP file onto the 3D view">Drop a STEP file here, or use Open CAD file</div>
-    <div class="legend"><span class="sw" style="background:var(--red)"></span>part in an issue &nbsp; <span class="sw" style="background:#9aa4b2"></span>no issue &nbsp; <span class="sw" style="background:#9aa4b2;opacity:.25"></span>outside this group</div>
+    <div class="legend"><span class="sw" style="background:var(--red)"></span>part in an issue &nbsp; <span class="sw" style="background:#9aa4b2"></span>no issue &nbsp; <span class="sw" style="background:#9aa4b2;opacity:.25"></span>outside this group<div id="legIcons" style="margin-top:5px"></div></div>
     <div class="bar">
       <label title="Make parts more or less see-through so you can see inside">Opacity <input id="op" type="range" min="10" max="100" value="55"></label>
       <label title="When you select an issue (in the list or by clicking it in 3D), hide every other part and show only the parts involved"><input id="iso" type="checkbox" checked> Isolate selected issue</label>
@@ -278,7 +283,7 @@ function resetCam(){
 function resize(){const v=$('#view');const w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();render();}
 function render(){
   const bg=getComputedStyle(document.documentElement).getPropertyValue('--cv').trim(); renderer.setClearColor(bg||'#eceae5');
-  renderer.render(scene,camera);
+  renderer.render(scene,camera); placeCallout();
 }
 function flyTo(loc,dist){
   const t=new THREE.Vector3(...loc), dir=camera.position.clone().sub(controls.target).normalize();
@@ -291,12 +296,42 @@ function flyToNode(key){
   const c=b.getCenter(new THREE.Vector3()), s=b.getSize(new THREE.Vector3()).length();
   flyTo([c.x,c.y,c.z],Math.max(80,s*1.5));
 }
-function markerTex(){
-  const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d');
-  g.strokeStyle='#d9363e'; g.lineWidth=5; g.beginPath(); g.arc(32,32,24,0,7); g.stroke();
-  g.fillStyle='rgba(217,54,62,.25)'; g.beginPath(); g.arc(32,32,24,0,7); g.fill(); return new THREE.CanvasTexture(c);
+/* one icon per issue type: colour AND shape, so they can be told apart without colour */
+const CC={interference:'#d9363e',misalignment:'#8e44ad',tight:'#e08a00',large:'#2f6fed'};
+const ICON_WHAT={interference:'two overlapping circles',misalignment:'two offset bars',tight:'arrows pointing together',large:'arrows pointing apart'};
+function drawIcon(cat){
+  const c=document.createElement('canvas'); c.width=c.height=96; const g=c.getContext('2d'); g.scale(1.5,1.5);
+  g.fillStyle=CC[cat]; g.beginPath(); g.arc(32,32,28,0,7); g.fill();
+  g.strokeStyle='#fff'; g.lineWidth=3; g.beginPath(); g.arc(32,32,28,0,7); g.stroke();
+  g.lineWidth=5; g.lineCap='round'; g.lineJoin='round';
+  const L=(...q)=>{g.beginPath(); g.moveTo(q[0],q[1]); for(let i=2;i<q.length;i+=2) g.lineTo(q[i],q[i+1]); g.stroke();};
+  if(cat==='interference'){ g.lineWidth=4; g.beginPath(); g.arc(26,32,12,0,7); g.stroke(); g.beginPath(); g.arc(38,32,12,0,7); g.stroke(); }
+  else if(cat==='misalignment'){ L(14,25,38,25); L(26,39,50,39); }
+  else if(cat==='tight'){ L(17,20,28,32,17,44); L(47,20,36,32,47,44); }
+  else { L(27,20,16,32,27,44); L(37,20,48,32,37,44); }
+  return c;
 }
-const MT=()=>MT._||(MT._=markerTex());
+const ICON=cat=>(ICON._||(ICON._={}))[cat]||(ICON._[cat]=drawIcon(cat).toDataURL());
+const MT=cat=>(MT._||(MT._={}))[cat]||(MT._[cat]=new THREE.CanvasTexture(drawIcon(cat)));
+const iconImg=cat=>`<img src="${ICON(cat)}" alt="" title="${CAT[cat]}: ${ICON_WHAT[cat]}">`;
+function issueMsg(it){
+  if(it.cat==='interference') return `Penetration <b>${fmt(it.val)}</b> (allowed ${fmt(it.lim)})`;
+  if(it.cat==='tight') return `Gap <b>${fmt(it.val)}</b> (minimum ${fmt(it.lim)})`;
+  if(it.cat==='large') return it.far?`Farther apart than the search distance (maximum gap ${fmt(it.lim)})`:`Gap <b>${fmt(it.val)}</b> (maximum ${fmt(it.lim)})`;
+  return `Axis offset <b>${fmt(it.val)}</b> (allowed ${fmt(it.lim)}) · Ø${fmt(it.ra*2)} vs Ø${fmt(it.rb*2)}`;
+}
+/* the message bubble next to the selected issue in the 3D view */
+function placeCallout(){
+  const el=$('#callout'); if(!el||!camera) return;
+  if(!D||sel<0||!issues[sel]){el.style.display='none'; return;}
+  const it=issues[sel], v=$('#view'), w=v.clientWidth, h=v.clientHeight, P=new THREE.Vector3(...it.loc).project(camera);
+  if(P.z>1){el.style.display='none'; return;}
+  const key=it.key+'|'+unit; if(el.dataset.k!==key){ el.dataset.k=key; const a=D.parts[it.parts[0]], b=D.parts[it.parts[1]];
+    el.innerHTML=`<div class="k">${iconImg(it.cat)}${CAT[it.cat]}</div><div class="t">${esc(a.name)} ↔ ${esc(b.name)}</div><div>${issueMsg(it)}</div>`; }
+  el.style.setProperty('--cc',CC[it.cat]); el.style.display='block';
+  const x=(P.x+1)/2*w, y=(1-P.y)/2*h, bw=el.offsetWidth, bh=el.offsetHeight;
+  el.style.left=Math.min(Math.max(8,x-bw/2),Math.max(8,w-bw-8))+'px'; el.style.top=(y-bh-34<8?y+34:y-bh-34)+'px';
+}
 
 /* ---------- rules and issues ---------- */
 function lca(a,b){
@@ -360,7 +395,7 @@ function recompute(){
 function rebuildMarkers(){
   markers.forEach(m=>scene.remove(m)); markers=[];
   issues.forEach(it=>{
-    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:MT(),depthTest:false,transparent:true,sizeAttenuation:false}));
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:MT(it.cat),depthTest:false,transparent:true,opacity:.95,sizeAttenuation:false}));
     s.position.set(...it.loc); s.scale.set(.05,.05,1); s.renderOrder=10; scene.add(s); markers.push(s); it._m=s;
   });
 }
@@ -376,14 +411,14 @@ function paint(){
     let color=GROUP_COL[p.group], o=op;
     if(!inN) o=Math.min(op,.12);
     if(isHot){color='#d9363e'; o=Math.max(o,.7);}
-    if(selParts){ if(isSel){color='#d9363e';o=.95;} else {color=GROUP_COL[p.group]; o=Math.min(o,.18);} }
+    if(selParts){ if(isSel){color=CC[issues[sel].cat];o=.95;} else {color=GROUP_COL[p.group]; o=Math.min(o,.18);} }
     if(focusPart===i){color='#2f6fed';o=.95;}
     m.color.set(color); m.opacity=o; m.emissive.set(isSel||focusPart===i?0x330000:0x000000);
     const iso=selParts&&$('#iso').checked; const show=iso?!!isSel:(!hidden.has(i)&&(!only||isHot||focusPart===i)); meshes[i].visible=show; lines[i].visible=show; lines[i].material.opacity=(selParts&&!isSel)||!inN?.07:.25;
   });
   const Vs=new Set(V);
   const isoOn=sel>=0&&$('#iso').checked;
-  issues.forEach((it,i)=>{const on=isoOn?i===sel:Vs.has(i); it._m.visible=on; it._m.scale.setScalar(i===sel?.085:.05);});
+  issues.forEach((it,i)=>{const on=isoOn?i===sel:Vs.has(i); it._m.visible=on; it._m.scale.setScalar(i===sel?.034:.05); it._m.material.opacity=i===sel?.5:.95;});
   render();
 }
 
@@ -398,25 +433,21 @@ function renderUI(){
   $('#what').textContent=isRoot?`Checks at the joints between the ${n.kids.size||0} groups of ${n.name}.`:`${n.parts.length} parts in ${n.name}.`;
   const lc=levelCounts(node), cnt={interference:0,misalignment:0,tight:0,large:0};
   issues.forEach((it,i)=>{if(inScope(i)&&live(it)) cnt[it.cat]++;});
-  $('#chips').innerHTML=Object.keys(CAT).map(c=>`<span class="chip ${catOn[c]?'on':''} ${cnt[c]?'':'zero'}" data-c="${c}" title="Show or hide ${CAT[c].toLowerCase()} issues. The number is how many open issues of this kind are in the current view.">${CAT[c]} ${cnt[c]}</span>`).join('');
+  $('#chips').innerHTML=Object.keys(CAT).map(c=>`<span class="chip c-${c} ${catOn[c]?'on':''} ${cnt[c]?'':'zero'}" data-c="${c}" title="Show or hide ${CAT[c].toLowerCase()} issues (icon: ${ICON_WHAT[c]}). The number is how many open issues of this kind are in the current view.">${iconImg(c)}${CAT[c]} ${cnt[c]}</span>`).join('');
   const V=vis(), all=issues.filter(live).length, nW=issues.length-all;
   $('#sum').innerHTML=(all?`<b style="color:var(--red)">${all} issue${all>1?'s':''}</b> in total${nW?` (+${nW} waived)`:''}`:`<span class="ok">No open issues at these limits</span>`)+` · ${D.parts.length} parts`+(D.stats?` · ${Math.round(D.stats.triangles/1000)}k triangles · mesh accuracy ${fmt(D.stats.deflection)}`:'');
   const isoSel=sel>=0&&$('#iso').checked&&issues[sel]; $('#right').classList.toggle('iso-on',!!isoSel);
   if(isoSel){ $('#issues').innerHTML='<div class="backbar"><button id="backAll" title="Leave this issue and list all issues again">‹ Show all issues</button></div>'+issueCard(sel); }
   else $('#issues').innerHTML=V.length?V.map(issueCard).join(''):`<div class="empty">${lc.nested&&!$('#nested').checked?`Nothing at this level. ${lc.nested} issue${lc.nested>1?'s':''} in nested groups: tick the box above or select the group.`:'Nothing to flag here at the current limits.'}</div>`;
-  renderTree(); renderGlance(); renderRules(); renderCmp();
+  $('#legIcons').innerHTML=Object.keys(CAT).map(c=>`<span class="li">${iconImg(c)}${CAT[c]}</span>`).join(''); renderTree(); renderGlance(); renderRules(); renderCmp();
 }
 function issueCard(i){
-  const it=issues[i], a=D.parts[it.parts[0]], b=D.parts[it.parts[1]]; let m='';
-  if(it.cat==='interference') m=`Penetration <b>${fmt(it.val)}</b> (allowed ${fmt(it.lim)})`;
-  if(it.cat==='tight') m=`Gap <b>${fmt(it.val)}</b> (minimum ${fmt(it.lim)})`;
-  if(it.cat==='large') m=it.far?`Farther apart than the search distance (maximum gap ${fmt(it.lim)})`:`Gap <b>${fmt(it.val)}</b> (maximum ${fmt(it.lim)})`;
-  if(it.cat==='misalignment') m=`Axis offset <b>${fmt(it.val)}</b> (allowed ${fmt(it.lim)}) · Ø${fmt(it.ra*2)} vs Ø${fmt(it.rb*2)}`;
+  const it=issues[i], a=D.parts[it.parts[0]], b=D.parts[it.parts[1]], m=issueMsg(it);
   const ga=a.path.slice(1).join(' › ')||a.path[0], gb=b.path.slice(1).join(' › ')||b.path[0];
   const st=it.st, stc=st?(st.s==='waived'?'waived':'fix'):'';
   const tag=(it.rev==='new'?'<span class="tag new">NEW</span>':'')+(st?`<span class="tag st">${st.s==='waived'?'Waived':'Needs fix'}</span>`:'');
   const acts=`<div class="acts">${st?`<button data-act="reopen" data-i="${i}" title="Move this issue back to open">Reopen</button>`:`<button data-act="waive" data-i="${i}" title="Accept this issue as it is. It stops counting as open. Add a note to say why.">Waive</button><button data-act="fix" data-i="${i}" title="Mark this issue as a real problem someone must fix">Needs fix</button>`}${st?`<input type="text" data-note="${i}" title="Why this was waived or who is fixing it. Saved when you click away." placeholder="Note (why, who, ticket)" value="${esc(st.n||'')}">`:''}</div>`;
-  return `<div class="issue ${stc} ${i===sel?'sel':''}" data-i="${i}" title="Click to fly to this issue in 3D. Click again to deselect."><div class="k">${CAT[it.cat]}${tag}</div><div class="t">${esc(a.name)} ↔ ${esc(b.name)}</div><div>${m}</div><div class="s">${ga===gb?esc(ga):esc(ga)+' ↔ '+esc(gb)} · ${esc(it.rule)}</div>${acts}</div>`;
+  return `<div class="issue c-${it.cat} ${stc} ${i===sel?'sel':''}" data-i="${i}" title="Click to fly to this issue in 3D. Click again to deselect."><div class="k">${iconImg(it.cat)}${CAT[it.cat]}${tag}</div><div class="t">${esc(a.name)} ↔ ${esc(b.name)}</div><div>${m}</div><div class="s">${ga===gb?esc(ga):esc(ga)+' ↔ '+esc(gb)} · ${esc(it.rule)}</div>${acts}</div>`;
 }
 function renderTree(){
   const rootKey=Object.keys(nodes).find(k=>nodes[k].parent===null);
@@ -480,7 +511,7 @@ $('#expHtml').onclick=()=>{ if(!D) return; const R=issueRows(), open=R.filter(r=
 function selectNode(k){node=k; sel=-1; focusPart=-1; renderUI(); paint(); flyToNode(k);}
 $('#unit').addEventListener('change',e=>{unit=e.target.value; $('#rL').value=inputVal(+$('#rL').dataset.mm||(unit==='in'?12.7:12.7)); if(D) renderUI();});
 $('#rL').addEventListener('input',e=>{e.target.dataset.mm=toMm(+e.target.value);});
-$('#chips').addEventListener('click',e=>{const c=e.target.dataset.c; if(!c)return; catOn[c]=!catOn[c]; if(sel>=0&&!catOn[issues[sel].cat]) sel=-1; renderUI(); paint();});
+$('#chips').addEventListener('click',e=>{const ch=e.target.closest('.chip'), c=ch&&ch.dataset.c; if(!c)return; catOn[c]=!catOn[c]; if(sel>=0&&!catOn[issues[sel].cat]) sel=-1; renderUI(); paint();});
 function setStatus(i,s){
   const it=issues[i], A=asmKey(); store[A]=store[A]||{};
   if(!s) delete store[A][it.key]; else store[A][it.key]={s,n:(store[A][it.key]||{}).n||'',t:new Date().toISOString().slice(0,10)};
